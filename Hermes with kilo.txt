@@ -1,0 +1,42 @@
+Hermes with kilo
+## 1. Repository and Architecture
+You can find the official source code and build instructions here:
+
+Main Repository: github.com/hermes-hq/hermes-ide
+
+Web UI / Agent Core: github.com/nesquena/hermes-webui
+
+## 2. Getting Started with the Source
+To clone the IDE and set it up for a local build on your 3090 rig, follow these steps:
+
+A. Prerequisites
+Since it is a Tauri app, you will need the following installed:
+
+Rust (via rustup)
+
+Node.js (v20+)
+
+Build Tools: build-essential (Linux) or Visual Studio C++ Build Tools (Windows).
+
+B. Installation Commands
+Bash
+# Clone the repository
+git clone https://github.com/hermes-hq/hermes-ide.git
+cd hermes-ide
+
+# Install frontend dependencies
+npm install
+
+# Run the IDE in development mode
+npm run tauri dev
+## 3. Core Components in the Code
+If you are diving into the source to customize how it handles local models, look at these specific directories:
+
+src-tauri/src/ (Rust): This contains the PTY (terminal) logic, SQLite database for session persistence, and the Project Scanner. This is where the "Project Awareness" happens.  
+
+src/ (TypeScript/React): This handles the Execution Timeline and the visual chat interface.  
+
+src/hooks/useAgent.ts: This is the bridge where the IDE communicates with your local LLM (Ollama or OpenRouter). You can modify this to change how context is injected into your local models.
+
+## 4. Integrating with Kilo Code
+Since you are interested in Kilo Code as well, note that Kilo Code uses the OpenCode engine. If you want to use the "Hermes" intelligence inside Kilo, you can often point Kilo Code to the Hermes Agent API (usually running on localhost:8787 if you use the WebUI/Agent setup) instead of a raw Ollama endpoint. This allows Kilo to benefit from the persistent memory and skill-saving features that Hermes provides.

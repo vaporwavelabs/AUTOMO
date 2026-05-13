@@ -1,0 +1,3 @@
+2026-05-12 23:22:27: CrewAI for role-based spawn teams AG2 / AutoGen for agent-to-agent debate Transformers when you need deeper model control , examine these open sourced codes and add them to projects structure, configure and integrate to our project. install one at a time. test each one forcodes
+2026-05-13 00:05:32: test it
+2026-05-13 00:10:55: fix app login failed to fetch

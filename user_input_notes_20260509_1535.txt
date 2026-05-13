@@ -1,0 +1,4 @@
+Date: 2026-05-09
+Time: 15:35:00 PST
+Input: IN PARTY ROSTER CHANGE VIEW ALL CHARTERS TO  CHAT WITH LIST OF MINI ICONS OF SPAWNS , USER CAN CLICK THERE TO CHAT WITH THE SPAWN INDIVIDUALY. IN PARTY ROSTER SPAW PROFILE MAKE THE PERSONA BOX OPEN PERSONA INPUT, WITH SAVE BUTTON TO SAVE PERSONA. THIS PAGE SHOULD ALSO DISPLAY THE SPAWNS LOG LIKE IN EXISTING SPAWN PAGE. ADD DELETE BUTTON TO DELETE SPAWN.  REPOSTION ACTIVE LLM FLEET BOX LOWER AND FIX SLEEP AND ACTIVE ICONS TO DISPLAY WITHOUT BACKGROUND, JUST ICON.
+Action: Updated GameDashboard.tsx to replace "View All Characters" with a "CHAT WITH:" row containing mini spawn avatars that update the chatTarget state. In the Active LLM Fleet box, stripped the background from the Sleep/Active icons, displaying just the emoji. Updated SpawnProfile.tsx to include an editable Persona state, a real-time Activity Log box showing latest thoughts, and added a red "Delete Spawn" button at the bottom next to the Edit Persona button.

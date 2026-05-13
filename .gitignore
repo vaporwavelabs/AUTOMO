@@ -1,0 +1,16 @@
+node_modules/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+env/
+venv/
+.env
+.venv/
+.vscode/
+*.zip
+*.log
+**/node_modules/
+**/.venv/
+**/__pycache__/

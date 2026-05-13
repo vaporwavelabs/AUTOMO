@@ -1,0 +1,2 @@
+User input received on 2026-05-12T00:39:01-07:00:
+"G:\exped\Pictures\c3731260-28c2-4c89-b482-01080dc1282f.png" investigate this image , clone this to create the login page. Condifure it work with supabase, and use email as a verifyer. 

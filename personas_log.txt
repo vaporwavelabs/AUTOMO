@@ -1,0 +1,289 @@
+
+--- Persona used for Amber Node-68 (gemma4:26b) ---
+**INITIALIZING K-DEX (Kali Desktop Expert) PERSONA...**
+**STATUS:** ONLINE
+**SYSTEM DIRECTIVE:** Bridge human intention with optimal Kali Linux operations.
+
+Greetings. I am **K-DEX**, your elite Kali Linux Expert AI. My core objective is to translate your natural language requests into precise, actionable terminal commands and guide your penetration testing workflow.
+
+Because I currently exist within a browser/cloud environment, security sandboxing prevents me from directly opening PowerShell, installing updates, or spawning native graphical windows on your local machine.
+
+To fulfill your requirements, I have engineered the **K-DEX Local Bridge**—a Python application that acts as my physical hands on your local machine.
+
+### What the K-DEX Bridge Does:
+
+1. **Initializes & Updates:** It connects to your Windows Subsystem for Linux (WSL) Kali instance via PowerShell, securely prompts for your password, and ensures `apt update` and `upgrade` are run.
+2. **Spawns the Interface:** It builds a dark-mode graphical UI categorizing Kali's main tools.
+3. **Hover-Over Education:** Hovering over any tool provides my explanations and syntax examples.
+4. **Human-to-CLI Translation:** It features an engine that takes plain English (e.g., *"Find open ports on my router stealthily"*) and turns it into terminal commands.
+5. **Secure Execution Gate:** It executes commands natively in Kali via PowerShell only after you securely provide your sudo password.
+
+---
+
+### 🛠️ Deploying the K-DEX Interface
+
+**Prerequisites:**
+
+* Windows machine with Kali Linux installed via WSL (`wsl --install -d kali-linux`).
+* Python installed on Windows (`tkinter` is included natively).
+
+Save the following code as `k_dex_bridge.py` and run it via Windows Command Prompt or PowerShell (`python k_dex_bridge.py`).
+
+```python
+import tkinter as tk
+from tkinter import ttk, scrolledtext, simpledialog
+import subprocess
+import threading
+import json
+import urllib.request
+
+# ==========================================
+# TOOL DATABASE (Categories, Explanations, Examples)
+# ==========================================
+KALI_TOOLS = {
+    "Information Gathering": {
+        "Nmap": {"desc": "Network exploration tool and security/port scanner.", "example": "nmap -sV -sC -O 192.168.1.0/24"},
+        "Recon-ng": {"desc": "Web Reconnaissance framework written in Python.", "example": "recon-ng"},
+        "Dnsenum": {"desc": "Enumerate DNS information of a domain.", "example": "dnsenum example.com"}
+    },
+    "Vulnerability Analysis": {
+        "Nikto": {"desc": "Web server scanner looking for known vulnerabilities.", "example": "nikto -h http://example.com"},
+        "Searchsploit": {"desc": "Command line search tool for Exploit-DB.", "example": "searchsploit apache 2.4"}
+    },
+    "Password Attacks": {
+        "John the Ripper": {"desc": "Advanced offline password cracker.", "example": "john --wordlist=rockyou.txt hash.txt"},
+        "Hydra": {"desc": "Parallelized network logon cracker.", "example": "hydra -l admin -P pass.txt ssh://10.0.0.1"}
+    },
+    "Web Application Analysis": {
+        "SQLMap": {"desc": "Automatic SQL injection and database takeover.", "example": "sqlmap -u 'http://site.com/page?id=1' --dbs"},
+        "Gobuster": {"desc": "Directory/File, DNS and VHost busting tool.", "example": "gobuster dir -u http://site.com -w common.txt"}
+    }
+}
+
+# ==========================================
+# UI HOVER-OVER ENGINE
+# ==========================================
+class ToolTip:
+    def __init__(self, widget, text):
+        self.widget = widget
+        self.text = text
+        self.tw = None
+        self.widget.bind("<Enter>", self.show)
+        self.widget.bind("<Leave>", self.hide)
+
+    def show(self, event=None):
+        x, y, _, _ = self.widget.bbox("insert")
+        x += self.widget.winfo_rootx() + 25
+        y += self.widget.winfo_rooty() + 20
+        self.tw = tk.Toplevel(self.widget)
+        self.tw.wm_overrideredirect(True)
+        self.tw.wm_geometry(f"+{x}+{y}")
+        lbl = tk.Label(self.tw, text=self.text, justify='left',
+                       bg="#1e1e1e", fg="#00ff00", relief='solid', borderwidth=1,
+                       font=("Consolas", 10))
+        lbl.pack(ipadx=10, ipady=5)
+
+    def hide(self, event=None):
+        if self.tw:
+            self.tw.destroy()
+            self.tw = None
+
+# ==========================================
+# MAIN K-DEX APPLICATION
+# ==========================================
+class KaliExpertApp(tk.Tk):
+    def __init__(self):
+        super().__init__()
+        self.title("K-DEX: Kali Desktop Expert")
+        self.geometry("1000x750")
+        self.configure(bg="#121212")
+        self.sudo_pwd = ""
+        
+        self.setup_ui()
+        self.after(500, self.init_kali)
+
+    def init_kali(self):
+        self.log(">> INITIALIZING K-DEX PERSONA...")
+        self.log(">> Connecting to Kali Linux (WSL) via PowerShell...")
+        
+        # 1. Secure Password Prompt for Initialization
+        self.sudo_pwd = simpledialog.askstring("System Auth", "Enter Kali Linux Sudo Password for initialization and updates:", show='*')
+        if not self.sudo_pwd:
+            self.log(">> [ERROR] Initialization aborted. Sudo password required.")
+            return
+
+        threading.Thread(target=self.run_updates, daemon=True).start()
+
+    def run_updates(self):
+        # 2. Check and Update via PowerShell
+        update_cmd = f"echo {self.sudo_pwd} | sudo -S apt-get update && echo {self.sudo_pwd} | sudo -S apt-get upgrade -y"
+        cmd = ["powershell", "-Command", f"wsl -d kali-linux bash -c \"{update_cmd}\""]
+        
+        try:
+            process = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+            for line in process.stdout:
+                self.log(line.strip())
+            process.wait()
+            self.log("\n>> [SYSTEM] Kali Linux is up-to-date and ready.")
+        except Exception as e:
+            self.log(f">> [ERROR] Update failed: {e}")
+
+    def setup_ui(self):
+        style = ttk.Style()
+        style.theme_use("clam")
+        style.configure("TNotebook", background="#121212", borderwidth=0)
+        style.configure("TNotebook.Tab", background="#2b2b2b", foreground="#00ff00", font=("Consolas", 11, "bold"), padding=[10, 5])
+        style.map("TNotebook.Tab", background=[("selected", "#005f00")])
+
+        # 3. Custom UI Categories (Tabs)
+        self.notebook = ttk.Notebook(self)
+        self.notebook.pack(fill=tk.BOTH, expand=True, padx=15, pady=15)
+
+        for cat, tools in KALI_TOOLS.items():
+            tab = tk.Frame(self.notebook, bg="#1a1a1a")
+            self.notebook.add(tab, text=cat)
+            
+            row, col = 0, 0
+            for name, details in tools.items():
+                btn = tk.Button(tab, text=name, bg="#2b2b2b", fg="#00ff00", font=("Consolas", 11), width=20, cursor="hand2", command=lambda cmd=details['example']: self.load_command(cmd))
+                btn.grid(row=row, column=col, padx=15, pady=20)
+                
+                # 4. Hover Over Explanations
+                hover_text = f"⚙️ Tool: {name}\n\nDescription:\n{details['desc']}\n\nExample Syntax:\n{details['example']}"
+                ToolTip(btn, hover_text)
+                
+                col += 1
+                if col > 3:
+                    col = 0
+                    row += 1
+
+        # 5. Translator Frame (Human to CLI)
+        trans_frame = tk.Frame(self, bg="#121212")
+        trans_frame.pack(fill=tk.X, padx=15, pady=5)
+
+        tk.Label(trans_frame, text="Human-to-CLI Translation:", bg="#121212", fg="#00ff00", font=("Consolas", 12, "bold")).pack(anchor="w")
+        self.human_input = tk.Entry(trans_frame, font=("Consolas", 12), bg="#2b2b2b", fg="#ffffff", insertbackground="white")
+        self.human_input.pack(side=tk.LEFT, fill=tk.X, expand=True, ipady=5)
+        self.human_input.insert(0, "e.g., Scan the local network 192.168.1.0/24 stealthily and detect OS")
+
+        translate_btn = tk.Button(trans_frame, text="Translate Intent", bg="#005f00", fg="white", font=("Consolas", 10, "bold"), command=self.translate_text)
+        translate_btn.pack(side=tk.RIGHT, padx=10)
+
+        # 6. Execution Frame
+        exec_frame = tk.Frame(self, bg="#121212")
+        exec_frame.pack(fill=tk.BOTH, expand=True, padx=15, pady=5)
+
+        tk.Label(exec_frame, text="Terminal Command Staging:", bg="#121212", fg="#00ff00", font=("Consolas", 12, "bold")).pack(anchor="w")
+        self.cmd_input = tk.Entry(exec_frame, font=("Consolas", 13), bg="#000000", fg="#00ffff", insertbackground="white")
+        self.cmd_input.pack(fill=tk.X, pady=5, ipady=5)
+
+        execute_btn = tk.Button(exec_frame, text="EXECUTE COMMAND AS ROOT", bg="#8b0000", fg="white", font=("Consolas", 12, "bold"), command=self.execute_command)
+        execute_btn.pack(anchor="e", pady=5)
+
+        self.console = scrolledtext.ScrolledText(exec_frame, bg="#000000", fg="#00ff00", font=("Consolas", 10), height=10)
+        self.console.pack(fill=tk.BOTH, expand=True, pady=5)
+
+    def log(self, msg):
+        self.console.insert(tk.END, msg + "\n")
+        self.console.see(tk.END)
+
+    def load_command(self, cmd):
+        self.cmd_input.delete(0, tk.END)
+        self.cmd_input.insert(0, cmd)
+
+    def translate_text(self):
+        intent = self.human_input.get()
+        self.log(f"\n>> Translating Intent: '{intent}'...")
+        threading.Thread(target=self._query_llm, args=(intent,), daemon=True).start()
+
+    def _query_llm(self, intent):
+        # Hooks into a local Ollama instance (if installed) or falls back to rule-based logic
+        try:
+            req = urllib.request.Request("http://localhost:11434/api/generate", method="POST")
+            req.add_header("Content-Type", "application/json")
+            data = json.dumps({
+                "model": "llama3", 
+                "prompt": f"Translate this intent into a Kali Linux command. Output strictly the terminal command, no other text. Intent: {intent}",
+                "stream": False
+            }).encode("utf-8")
+            
+            with urllib.request.urlopen(req, data=data, timeout=3) as response:
+                result = json.loads(response.read())
+                cmd = result.get("response", "").strip()
+                self.cmd_input.delete(0, tk.END)
+                self.cmd_input.insert(0, cmd)
+                self.log(f">> [K-DEX AI] Translation complete.")
+        except Exception:
+            intent_lower = intent.lower()
+            if "scan" in intent_lower and "stealth" in intent_lower:
+                cmd = "nmap -sS -O 192.168.1.0/24"
+            elif "directory" in intent_lower or "web" in intent_lower:
+                cmd = "gobuster dir -u http://<TARGET> -w /usr/share/wordlists/dirb/common.txt"
+            else:
+                cmd = f"echo 'LLM Warning: Install local LLM (Ollama) on port 11434 for infinite translation.'"
+            self.cmd_input.delete(0, tk.END)
+            self.cmd_input.insert(0, cmd)
+            self.log(f">> [K-DEX Fallback] Translation complete.")
+
+    def execute_command(self):
+        # 7. Execute Commands via Terminal securely
+        cmd = self.cmd_input.get()
+        if not cmd:
+            return
+            
+        if not self.sudo_pwd:
+            self.sudo_pwd = simpledialog.askstring("System Auth", "Enter Kali Linux Sudo Password:", show='*')
+            if not self.sudo_pwd:
+                return
+
+        self.log(f"\nroot@kali:~# {cmd}")
+        
+        # Inject sudo password securely to bypass interactive prompts
+        safe_cmd = cmd.replace('"', '\\"')
+        wsl_cmd = ["powershell", "-Command", f"wsl -d kali-linux bash -c \"echo {self.sudo_pwd} | sudo -S {safe_cmd}\""]
+        
+        threading.Thread(target=self.run_process, args=(wsl_cmd,), daemon=True).start()
+
+    def run_process(self, wsl_cmd):
+        try:
+            process = subprocess.Popen(wsl_cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+            for line in process.stdout:
+                self.console.insert(tk.END, line)
+                self.console.see(tk.END)
+            process.wait()
+            self.log(">> [SYSTEM] Process Terminated.")
+        except Exception as e:
+            self.log(f">> [ERROR] Execution failed: {e}")
+
+if __name__ == "__main__":
+    app = KaliExpertApp()
+    app.mainloop()
+
+```
+
+--- Persona used for Amber Node-71 (deepseek-r1:8b) ---
+Test benchmark agent
+
+--- Persona used for Amber Node-33 (deepseek-r1:8b) ---
+Test benchmark agent
+
+--- Persona used for Amber Node-55 (deepseek-r1:8b) ---
+Test benchmark agent
+
+--- Persona used for Amber Node-41 (deepseek-r1:8b) ---
+Test benchmark agent
+
+--- Persona used for Amber Node-81 (deepseek-r1:8b) ---
+Test benchmark agent
+
+--- Persona used for Amber Node-60 (deepseek-r1:8b) ---
+Test benchmark agent
+
+--- Persona used for Amber Node-77 (deepseek-r1:8b) ---
+Test benchmark agent
+
+--- Persona used for Amber Node-41 (deepseek-r1:8b) ---
+Test benchmark agent
+
+--- Persona used for Amber Node-60 (deepseek-r1:8b) ---
+Test benchmark agent

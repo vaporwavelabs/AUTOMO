@@ -1,0 +1,3 @@
+User Input: review autonomo map level ensure the map is in the center of the screen and that entire map is visibible takes screen shot to confirm that map level is not obsuscured
+
+[2026-05-09T14:42:27-07:00] User Input: check app and look at the information being covered by map, move information to display on left side of dashboard make it adjust so it does not overlap with the map, map should adksut when inforamtion is dispalayed, use a collum type display to fit the information and make it visible.
