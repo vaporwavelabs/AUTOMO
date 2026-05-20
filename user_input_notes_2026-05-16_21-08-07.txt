@@ -1,0 +1,1 @@
+add target ioslate mode ,this mode has two filters one targets subject and keeps face  , shulder torso, limbs focused with stick figure mapping, 2 blurs bacground and focuses on subject

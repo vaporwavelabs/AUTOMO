@@ -100,8 +100,18 @@ export default function ExistingSpawns({ onBack }: { onBack: () => void }) {
             >
               <div style={{ position: 'absolute', top: '10px', right: '10px', width: '10px', height: '10px', background: 'var(--green-bright)', borderRadius: '50%', boxShadow: '0 0 5px var(--green-bright)' }}></div>
               <img src={s.avatar || '/assets/avatars/ghost_4.png'} alt={s.name} style={{ width: '100px', height: '100px', borderRadius: '12px', border: '2px solid var(--accent)' }} />
-              <h3 style={{ marginTop: '15px', marginBottom: '5px', textAlign: 'center' }}>{s.name}</h3>
-              <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>{s.id}</span>
+              
+              <div style={{ width: '100%', marginTop: '15px' }}>
+                <div style={{ width: '100%', height: '6px', background: 'rgba(255,255,255,0.1)', borderRadius: '3px', overflow: 'hidden' }}>
+                  <div className="progress-bar-anim" style={{ width: s.status === 'IDLE' ? '10%' : '75%', height: '100%', background: s.status === 'IDLE' ? 'var(--text-muted)' : 'var(--accent)', transition: 'width 2s ease' }}></div>
+                </div>
+              </div>
+              
+              <h3 style={{ marginTop: '10px', marginBottom: '2px', textAlign: 'center' }}>{s.name}</h3>
+              <span style={{ fontSize: '0.75rem', color: 'var(--accent)', fontWeight: 'bold' }}>{s.status}</span>
+              <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)', textAlign: 'center', marginTop: '2px', maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                {s.latest_thought ? s.latest_thought.substring(0, 30) + '...' : 'Processing...'}
+              </span>
             </div>
           ))}
         </div>

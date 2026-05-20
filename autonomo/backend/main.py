@@ -107,16 +107,15 @@ async def get_telemetry():
 
 @app.get("/api/models")
 async def get_ollama_models():
-    """Fetches installed local models from Ollama."""
+    """Fetches installed local models from Ollama and LM Studio."""
     models = []
     
-    # Method 1: Ask the Ollama CLI directly (searches local machine installs)
+    # Method 1: Ask the Ollama CLI directly
     import subprocess
     try:
         result = subprocess.run(["ollama", "list"], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=5)
         if result.stdout:
             lines = result.stdout.strip().split('\n')
-            # Skip the header line
             for line in lines[1:]:
                 parts = line.split()
                 if parts:
@@ -124,7 +123,7 @@ async def get_ollama_models():
     except Exception as e:
         logger.error(f"Failed to fetch Ollama models via CLI: {e}")
         
-    # Method 2: HTTP API fallback
+    # Method 2: HTTP API fallback for Ollama
     if not models:
         try:
             async with httpx.AsyncClient() as client:
@@ -134,12 +133,22 @@ async def get_ollama_models():
                     models = [m["name"] for m in data.get("models", [])]
         except Exception as e:
             logger.error(f"Failed to fetch Ollama models via HTTP: {e}")
+
+    # Method 3: LM Studio / OpenAI Local fallback
+    try:
+        async with httpx.AsyncClient() as client:
+            response = await client.get("http://localhost:1234/v1/models", timeout=2.0)
+            if response.status_code == 200:
+                data = response.json()
+                for m in data.get("data", []):
+                    models.append(m["id"])
+    except Exception as e:
+        pass
             
     if models:
         return {"models": list(set(models))}
         
-    # Fallback models if everything fails
-    return {"models": ["deepseek-r1:latest", "llama3:latest", "miqu:latest"]}
+    return {"models": ["deepseek-r1:latest", "llama3:latest", "miqu:latest", "dolphin-mixtral:latest", "wizardlm-uncensored:latest"]}
 
 class ChatRequest(BaseModel):
     message: str
@@ -154,7 +163,136 @@ async def crew_chat(request: ChatRequest):
     import datetime
     
     current_time = datetime.datetime.now().strftime('%A, %B %d, %Y - %I:%M %p')
-    system_prompt = f"Current System Time: {current_time}. You are a smart crew member. CRITICAL DIRECTIVE: You must be entirely factual. Do not roleplay or fabricate data. Ensure your responses are non-fiction and based strictly on real-world applications. Do not hallucinate."
+    
+    if request.targets and "ALL" in request.targets:
+        logger.info("Initiating ALL MODELS Team Report Sequence via CrewAI...")
+        
+        # Pause all active agents and update their logs
+        chrono_engine_instance.priority_mode = True
+        logger.info("Paused all active agents (Priority Mode enabled) during ALL broadcast.")
+        from core.memory import vault
+        for agent in vault.get_agents():
+            if agent['status'] == 'ACTIVE':
+                vault.update_agent_telemetry(agent['id'], thought=f"EXECUTING BROADCAST DIRECTIVE: {request.message[:50]}... Actively scanning data networks for intel.")
+        
+        from crewai.tools import tool
+        from core.search_tool import LLMSearchEngine
+        import json
+
+        @tool("Clearnet Search")
+        def clearnet_search(query: str) -> str:
+            """Searches the clear internet."""
+            try:
+                engine = LLMSearchEngine(use_tor=False)
+                return json.dumps(engine.search(query, max_results=3))
+            except Exception as e:
+                return f"Error: {e}"
+
+        @tool("Tor Search")
+        def tor_search(query: str) -> str:
+            """Searches the darkweb via Tor."""
+            try:
+                engine = LLMSearchEngine(use_tor=True)
+                return json.dumps(engine.search(query, max_results=3))
+            except Exception as e:
+                return f"Error: {e}"
+
+        @tool("Academic Search")
+        def academic_search(query: str) -> str:
+            """Searches Crossref and arXiv for academic papers and peer-reviewed sources. Use this for highly specific or recently published academic content. Returns titles, authors, and summaries."""
+            import urllib.request, urllib.parse, json
+            results = []
+            # Try CrossRef first
+            try:
+                crossref_url = "https://api.crossref.org/works?query=" + urllib.parse.quote(query) + "&select=title,abstract,author,URL&rows=3"
+                req = urllib.request.Request(crossref_url, headers={'User-Agent': 'AutonomoAgent/1.0 (mailto:admin@localhost)'})
+                response = urllib.request.urlopen(req, timeout=10).read()
+                data = json.loads(response)
+                for item in data.get("message", {}).get("items", []):
+                    title = item.get("title", [""])[0]
+                    abstract = item.get("abstract", "No abstract available")
+                    import re
+                    abstract = re.sub('<[^<]+>', '', abstract)
+                    link = item.get("URL", "")
+                    results.append({"title": title, "summary": abstract, "url": link})
+            except Exception as e:
+                pass
+
+            if not results:
+                # Fallback to ArXiv
+                import xml.etree.ElementTree as ET
+                try:
+                    url = f"http://export.arxiv.org/api/query?search_query=all:{query.replace(' ', '+')}&start=0&max_results=3"
+                    req = urllib.request.Request(url, headers={'User-Agent': 'AutonomoAgent/1.0'})
+                    response = urllib.request.urlopen(req, timeout=10).read()
+                    root = ET.fromstring(response)
+                    ns = {'atom': 'http://www.w3.org/2005/Atom'}
+                    for entry in root.findall('atom:entry', ns):
+                        title = entry.find('atom:title', ns).text.strip().replace('\n', ' ')
+                        summary = entry.find('atom:summary', ns).text.strip().replace('\n', ' ')
+                        link = entry.find('atom:id', ns).text
+                        results.append({"title": title, "summary": summary, "url": link})
+                except Exception as e:
+                    return f"Academic Search Error: {e}"
+
+            if not results: return "No academic results found."
+            return json.dumps(results)
+
+        @tool("Read Webpage")
+        def read_webpage(url: str) -> str:
+            """Fetches and reads the text content of a specific URL. Use this to verify sources and retrieve citations from links found in search results."""
+            import httpx
+            from bs4 import BeautifulSoup
+            try:
+                with httpx.Client(timeout=15, follow_redirects=True) as client:
+                    resp = client.get(url)
+                    resp.raise_for_status()
+                    soup = BeautifulSoup(resp.text, "html.parser")
+                    return soup.get_text(separator=' ', strip=True)[:4000]
+            except Exception as e:
+                return f"Failed to fetch webpage: {e}"
+
+        base_backstory = " CRITICAL DIRECTIVE: You are allowed to roleplay your persona, but you MUST provide strictly factual information. Do not hallucinate data. ALWAYS cite your sources using the Read Webpage tool when possible."
+        agents_config = [
+            {"role": "Clearnet Researcher", "goal": f"Search the clear internet and academic databases to gather verified public data on: {request.message}", "backstory": "An expert in public data gathering via standard web and academic APIs." + base_backstory, "tools": [clearnet_search, academic_search, read_webpage] },
+            {"role": "Tor Researcher 1", "goal": f"Search the darkweb via Tor to find hidden data on: {request.message}", "backstory": "Specialist in onion routing and hidden services." + base_backstory, "tools": [tor_search, read_webpage] },
+            {"role": "Tor Researcher 2", "goal": f"Search the darkweb via Tor to cross-reference hidden data on: {request.message}", "backstory": "Specialist in onion routing and hidden services." + base_backstory, "tools": [tor_search] },
+            {"role": "Tor Researcher 3", "goal": f"Search the darkweb via Tor to verify hidden data on: {request.message}", "backstory": "Specialist in onion routing and hidden services." + base_backstory, "tools": [tor_search] },
+            {"role": "Data Synthesizer 1", "goal": "Assist in processing and formatting the gathered data.", "backstory": "Data scientist specializing in synthesis." + base_backstory },
+            {"role": "Data Synthesizer 2", "goal": "Assist in cleaning and structuring the gathered data.", "backstory": "Data engineer specializing in formatting." + base_backstory },
+            {"role": "Information Verifier", "goal": "Verify all gathered information for factual accuracy and ensure citations are present.", "backstory": "Strict fact-checker." + base_backstory, "tools": [clearnet_search, academic_search, read_webpage] },
+        ]
+        
+        tasks_config = [
+            {"description": f"Gather clearnet data about: {request.message}", "expected_output": "A summary of clear web findings.", "agent_idx": 0},
+            {"description": f"Gather Tor data about: {request.message}", "expected_output": "A summary of Tor findings from node 1.", "agent_idx": 1},
+            {"description": f"Gather Tor data about: {request.message}", "expected_output": "A summary of Tor findings from node 2.", "agent_idx": 2},
+            {"description": f"Gather Tor data about: {request.message}", "expected_output": "A summary of Tor findings from node 3.", "agent_idx": 3},
+            {"description": "Synthesize the gathered search data into a coherent initial draft.", "expected_output": "Synthesized data draft.", "agent_idx": 4},
+            {"description": "Clean and format the synthesized data draft.", "expected_output": "Cleaned and formatted data.", "agent_idx": 5},
+            {"description": "Verify the formatted data for factual accuracy and finalize the core report.", "expected_output": "Verified core report.", "agent_idx": 6},
+            {"description": "Review the verified core report and provide your insight as Clearnet Researcher.", "expected_output": "Report with Clearnet insight.", "agent_idx": 0},
+            {"description": "Review the report and provide your insight as Tor Researcher 1.", "expected_output": "Report with Tor 1 insight.", "agent_idx": 1},
+            {"description": "Review the report and provide your insight as Tor Researcher 2.", "expected_output": "Report with Tor 2 insight.", "agent_idx": 2},
+            {"description": "Review the report and provide your insight as Tor Researcher 3.", "expected_output": "Report with Tor 3 insight.", "agent_idx": 3},
+            {"description": "Review the report and provide your insight as Data Synthesizer 1.", "expected_output": "Report with Synth 1 insight.", "agent_idx": 4},
+            {"description": "Review the report and provide your insight as Data Synthesizer 2.", "expected_output": "Report with Synth 2 insight.", "agent_idx": 5},
+            {"description": "Review the report, provide your insight as Verifier, and output the final COMPLETE Team Report with all insights.", "expected_output": "Final Complete Team Report with all insights.", "agent_idx": 6}
+        ]
+        
+        import asyncio
+        def run_team():
+            crew = crewai_instance.create_team(agents_config, tasks_config)
+            return crewai_instance.execute_team_task(crew)
+            
+        result = await asyncio.to_thread(run_team)
+        return {"reply": f"**[TEAM REPORT GENERATED]**\n\n{result}", "sender": "Crew Leader", "avatar": "/assets/avatars/ghost_3.png"}
+
+    system_prompt = f"Current System Time: {current_time}. "
+    if request.targets and ("Crew Leader" in request.targets or "Spawn Leader" in request.targets):
+        system_prompt += "You are the Spawn Leader. CRITICAL DIRECTIVE: You are allowed to roleplay your persona, but you MUST provide strictly factual information. Your role is to orchestrate and deploy other agents, provide agent-to-agent code to use, provide code to check if sub-agents completed their task loop, and monitor task progress until the task is accomplished. Do not hallucinate data."
+    else:
+        system_prompt += "You are a smart crew member. CRITICAL DIRECTIVE: You are allowed to roleplay your persona, but you MUST provide strictly factual information. Ensure your responses are non-fiction and based strictly on real-world applications. Do not hallucinate."
     system_prompt += "\nIf you are asked a factual question and you are unsure or need validation, do NOT guess. Instead, reply EXACTLY with 'SEARCH: [your search query]'. Wait for the system to provide the data before answering."
     is_a2a = request.sender != "User" and request.targets and request.targets[0] != "ALL"
     
@@ -177,27 +315,20 @@ async def crew_chat(request: ChatRequest):
         import httpx, urllib.parse
         search_query = reply.replace("SEARCH:", "").strip()
         logger.info(f"Chat triggered web search for: {search_query}")
-        learned_fact = f"No Wikipedia articles found matching '{search_query}'."
+        learned_fact = f"No web search results found matching '{search_query}'."
         try:
-            headers = {"User-Agent": "AutonomoBot/1.0 (contact@example.com)"}
-            encoded_task = urllib.parse.quote(search_query)
-            async with httpx.AsyncClient(timeout=10.0, headers=headers) as client:
-                search_url = f"https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch={encoded_task}&utf8=&format=json"
-                search_res = await client.get(search_url)
-                if search_res.status_code == 200:
-                    search_data = search_res.json()
-                    results = search_data.get("query", {}).get("search", [])
-                    if results:
-                        best_title = results[0]["title"]
-                        encoded_title = urllib.parse.quote(best_title)
-                        extract_url = f"https://en.wikipedia.org/w/api.php?action=query&prop=extracts&exsentences=3&exlimit=1&titles={encoded_title}&explaintext=1&format=json"
-                        extract_res = await client.get(extract_url)
-                        if extract_res.status_code == 200:
-                            pages = extract_res.json().get("query", {}).get("pages", {})
-                            for page_id, page_data in pages.items():
-                                if page_id != "-1":
-                                    learned_fact = f"From Wikipedia article '{best_title}': " + page_data.get("extract", "No extract found.")
-                                    break
+            def run_chat_search():
+                from core.search_tool import LLMSearchEngine
+                engine = LLMSearchEngine(use_tor=False)
+                return engine.search(search_query, max_results=3)
+            import asyncio
+            results = await asyncio.to_thread(run_chat_search)
+            if results and "error" not in results[0]:
+                best_title = results[0].get("title", "")
+                body = results[0].get("snippet", "")
+                learned_fact = f"From '{best_title}': {body}"
+            elif results and "error" in results[0]:
+                learned_fact = f"Search engine error: {results[0]['error']}"
         except Exception as e:
             logger.error(f"Error during chat web search: {e}")
             learned_fact = "Search failed."
@@ -232,12 +363,23 @@ async def toggle_priority_mode(request: PriorityToggleRequest):
             pass
     return {"status": "SUCCESS", "priority_mode": request.enabled}
 
+class TopicFocusRequest(BaseModel):
+    enabled: bool
+    topic: str = ""
+
+@app.post("/api/topic_focus")
+async def set_topic_focus(request: TopicFocusRequest):
+    chrono_engine_instance.focus_mode = request.enabled
+    chrono_engine_instance.focus_topic = request.topic
+    logger.info(f"Topic Focus set to: {request.enabled} | Topic: {request.topic}")
+    return {"status": "SUCCESS", "focus_mode": request.enabled, "topic": request.topic}
+
 class PriorityChatRequest(BaseModel):
     message: str
     model: str = "deepseek-r1:8b"
     system_prompt: str = "You are an autonomous Priority Launch agent."
     temperature: float = 0.2
-    context_length: int = 8192
+    context_length: int = 2048
 
 @app.post("/api/priority_chat")
 async def priority_chat(request: PriorityChatRequest):

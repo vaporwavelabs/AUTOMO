@@ -9,8 +9,8 @@ class CrewAIEngine:
         logger.info("Initializing CrewAI Engine for role-based spawn teams...")
         # Point CrewAI/LiteLLM to the local Ollama instance
         os.environ["OPENAI_API_BASE"] = "http://localhost:11434/v1"
-        os.environ["OPENAI_API_KEY"] = "NA"
-        os.environ["OPENAI_MODEL_NAME"] = "deepseek-r1:8b"
+        os.environ["OPENAI_API_KEY"] = "sk-autonomo"
+        os.environ["OPENAI_MODEL_NAME"] = "llama3.2:latest"
 
     def create_team(self, agents_config, tasks_config):
         """
@@ -29,7 +29,8 @@ class CrewAIEngine:
                 goal=config.get('goal', 'Complete the task'),
                 backstory=config.get('backstory', ''),
                 verbose=True,
-                allow_delegation=config.get('allow_delegation', False)
+                allow_delegation=config.get('allow_delegation', False),
+                tools=config.get('tools', [])
             )
             agents.append(agent)
 

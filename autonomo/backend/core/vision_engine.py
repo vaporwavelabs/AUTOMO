@@ -26,19 +26,25 @@ class VisionManager:
 
     def start(self, camera_index=0):
         if self.is_running:
-            return
+            return True
             
-        self.camera = cv2.VideoCapture(camera_index)
-        if not self.camera.isOpened():
-            logger.error(f"Failed to open camera index {camera_index}")
-            self.camera = None
-            return False
-
-        self.is_running = True
-        self.camera_thread = threading.Thread(target=self._capture_loop, daemon=True)
-        self.camera_thread.start()
-        logger.info("Vision system started.")
-        return True
+        logger.info(f"Attempting to initialize camera {camera_index}...")
+        for api_pref in [cv2.CAP_ANY, cv2.CAP_DSHOW, cv2.CAP_MSMF]:
+            self.camera = cv2.VideoCapture(camera_index, api_pref)
+            if self.camera.isOpened():
+                # Verify we can actually pull a frame
+                ret, _ = self.camera.read()
+                if ret:
+                    self.is_running = True
+                    self.camera_thread = threading.Thread(target=self._capture_loop, daemon=True)
+                    self.camera_thread.start()
+                    logger.info(f"Vision system started on index {camera_index} with API {api_pref}.")
+                    return True
+                self.camera.release()
+                
+        logger.error(f"Failed to open camera index {camera_index} on all APIs.")
+        self.camera = None
+        return False
 
     def stop(self):
         self.is_running = False

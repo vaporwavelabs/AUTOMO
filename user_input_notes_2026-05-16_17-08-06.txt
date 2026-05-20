@@ -1,0 +1,1 @@
+ensure model persona is utilized enable model to use persona and rolepaly just as long as they are not simulating data. allow simulate persona and simulated conciousness.

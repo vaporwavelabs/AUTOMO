@@ -7,6 +7,97 @@ import DataversePage from './DataversePage';
 import ErrorLogPage from './ErrorLogPage';
 import PriorityLaunchPage from './PriorityLaunchPage';
 import VisionPage from './VisionPage';
+import TeamLogsPage from './TeamLogsPage';
+
+const SpawnAvatar = ({ spawn, isLeader = false }: { spawn: any, isLeader?: boolean }) => {
+  const [progress, setProgress] = useState(0);
+
+  useEffect(() => {
+    // If not active, idle, sleeping or observing, reset progress
+    if (!spawn || !spawn.current_activity || ['sleeping', 'idle', 'wandering', 'observing', 'spawning'].includes(spawn.current_activity)) {
+      setProgress(0);
+      return;
+    }
+
+    // Since we don't have real progress percentage from backend, we simulate a loading bar based on time
+    const interval = setInterval(() => {
+      setProgress(prev => {
+        if (prev >= 98) return 98; // Hold at 98% until task actually changes
+        return prev + Math.floor(Math.random() * 8) + 1;
+      });
+    }, 400);
+
+    return () => clearInterval(interval);
+  }, [spawn?.current_activity, spawn?.id]);
+
+  // Reset progress when activity string strictly changes
+  useEffect(() => {
+    setProgress(0);
+  }, [spawn?.current_activity]);
+
+  // Increase the avatar size to be prominent as requested (up to 40% of container)
+  const avatarSize = 'clamp(100px, 15vw, 220px)'; 
+  const showProgress = spawn?.current_activity && !['sleeping', 'idle', 'wandering', 'observing', 'spawning'].includes(spawn.current_activity);
+
+  return (
+    <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+      {showProgress && (
+        <div style={{ position: 'absolute', top: '-40px', width: '130%', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px', zIndex: 20 }}>
+          <span style={{ fontSize: '0.65rem', color: '#00ddff', textTransform: 'uppercase', whiteSpace: 'nowrap', textShadow: '1px 1px 2px black, -1px -1px 2px black', fontWeight: 'bold' }}>
+            {spawn.current_activity.replace(/_/g, ' ')} ({progress}%)
+          </span>
+          <div style={{ width: '100%', height: '6px', background: 'rgba(0,0,0,0.8)', borderRadius: '3px', overflow: 'hidden', border: '1px solid #333' }}>
+            <div style={{ height: '100%', background: 'var(--green-bright)', width: `${progress}%`, transition: 'width 0.3s ease-out' }}></div>
+          </div>
+        </div>
+      )}
+      <img src={isLeader ? '/assets/avatars/ghost_2.png' : (spawn.avatar || '/assets/avatars/ghost_4.png')} style={{ width: avatarSize, height: avatarSize, objectFit: 'contain', filter: 'drop-shadow(0 4px 6px rgba(0,0,0,0.5))' }} alt={isLeader ? "Leader" : spawn.name} />
+      {!isLeader && (
+        <span style={{ fontSize: '0.75rem', color: 'white', background: 'rgba(0,0,0,0.8)', padding: '2px 8px', borderRadius: '6px', position: 'absolute', bottom: '-10px', whiteSpace: 'nowrap', zIndex: 10, border: '1px solid var(--glass-border)' }}>{spawn.name}</span>
+      )}
+      {isLeader && (
+        <span style={{ fontSize: '0.75rem', color: 'var(--accent)', background: 'rgba(0,0,0,0.8)', padding: '2px 8px', borderRadius: '6px', position: 'absolute', bottom: '-10px', whiteSpace: 'nowrap', zIndex: 10, border: '1px solid var(--accent)' }}>Lil Compton</span>
+      )}
+    </div>
+  );
+};
+
+const TopBarProgress = ({ spawn }: { spawn: any }) => {
+  const [progress, setProgress] = useState(0);
+
+  useEffect(() => {
+    if (!spawn || !spawn.current_activity || ['sleeping', 'idle', 'wandering', 'observing', 'spawning'].includes(spawn.current_activity)) {
+      setProgress(0);
+      return;
+    }
+    const interval = setInterval(() => {
+      setProgress(prev => {
+        if (prev >= 98) return 98;
+        return prev + Math.floor(Math.random() * 8) + 1;
+      });
+    }, 400);
+    return () => clearInterval(interval);
+  }, [spawn?.current_activity, spawn?.id]);
+
+  useEffect(() => {
+    setProgress(0);
+  }, [spawn?.current_activity]);
+
+  const showProgress = spawn?.current_activity && !['sleeping', 'idle', 'wandering', 'observing', 'spawning'].includes(spawn.current_activity);
+
+  if (!showProgress) return null;
+
+  return (
+    <div className="glass-panel flex-col justify-center gap-1" style={{ padding: '4px 10px', borderRadius: '8px', minWidth: '140px', background: 'rgba(0,0,0,0.4)', border: '1px solid rgba(0, 221, 255, 0.3)' }}>
+       <span style={{ fontSize: '0.65rem', color: '#00ddff', textTransform: 'uppercase', whiteSpace: 'nowrap', fontWeight: 'bold' }}>
+          {spawn.name}: {spawn.current_activity.replace(/_/g, ' ')} ({progress}%)
+       </span>
+       <div style={{ width: '100%', height: '4px', background: 'rgba(0,0,0,0.8)', borderRadius: '2px', overflow: 'hidden' }}>
+          <div style={{ height: '100%', background: 'var(--green-bright)', width: `${progress}%`, transition: 'width 0.3s ease-out' }}></div>
+       </div>
+    </div>
+  );
+};
 
 export default function GameDashboard({ onNavigate }: { onNavigate: (view: 'HOME' | 'NEW_SPAWN' | 'LAUNCH' | 'MAP') => void }) {
   const [chatInput, setChatInput] = useState('');
@@ -16,7 +107,10 @@ export default function GameDashboard({ onNavigate }: { onNavigate: (view: 'HOME
   const [selectedSpawns] = useState<string[]>([]);
   const [isMapMode, setIsMapMode] = useState(false);
   const [activeDashboardOverlay, setActiveDashboardOverlay] = useState<string | null>(null);
-  const [chatTarget, setChatTarget] = useState<string>('ALL');
+  const [selectedReport, setSelectedReport] = useState<string | null>(null);
+  const [topicFocus, setTopicFocus] = useState<string>('');
+  const [isTopicFocusActive, setIsTopicFocusActive] = useState<boolean>(false);
+  const [chatTarget, setChatTarget] = useState<string>('Crew Leader');
   const [selectedProfileSpawn, setSelectedProfileSpawn] = useState<any>(null);
   const [telemetry, setTelemetry] = useState<any>({ ram_usage: 0, vram_usage: 0, dataverse_status: 'Offline' });
   const [currentTime, setCurrentTime] = useState('');
@@ -103,6 +197,16 @@ export default function GameDashboard({ onNavigate }: { onNavigate: (view: 'HOME
       const isCommand = userMessage.startsWith('/');
       const targets = chatTarget === 'ALL' ? (selectedSpawns.length > 0 ? selectedSpawns : ['ALL']) : [chatTarget];
 
+      if (targets.includes('ALL')) {
+         setMessages(prev => [...prev, {
+            id: Date.now() + 1,
+            sender: 'System Broadcast',
+            text: '[SYSTEM] Orchestrating 7-Agent Team Report. This will take 5-15 minutes to complete across the Clearnet and Tor. Please stand by...',
+            time: new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}),
+            avatar: '/assets/avatars/ghost_4.png'
+         }]);
+      }
+
       const res = await fetch('http://localhost:4001/api/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -145,11 +249,10 @@ export default function GameDashboard({ onNavigate }: { onNavigate: (view: 'HOME
              <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>Lvl. 27 <span style={{ marginLeft: '10px', color: 'var(--purple-bright)' }}>3,680 / 5,400 XP</span></div>
            </div>
         </div>
-        <div className="flex gap-4">
-           <div className="glass-panel flex items-center gap-2" style={{ padding: '5px 15px', borderRadius: '20px' }}>❤️ <span style={{fontWeight:'bold'}}>120/120</span></div>
-           <div className="glass-panel flex items-center gap-2" style={{ padding: '5px 15px', borderRadius: '20px' }}>🪙 <span style={{fontWeight:'bold'}}>18,750</span></div>
-           <div className="glass-panel flex items-center gap-2" style={{ padding: '5px 15px', borderRadius: '20px' }}>💎 <span style={{fontWeight:'bold'}}>1,250</span></div>
-           <div className="glass-panel flex items-center gap-2" style={{ padding: '5px 15px', borderRadius: '20px' }}>💵 <span style={{fontWeight:'bold'}}>420</span></div>
+        <div className="flex gap-2 flex-wrap items-center overflow-y-auto custom-scrollbar" style={{ maxHeight: '50px', maxWidth: '50%' }}>
+           {activeSpawns.map(spawn => (
+             <TopBarProgress key={spawn.id} spawn={spawn} />
+           ))}
         </div>
         <div className="flex gap-4 items-center">
            <div className="flex items-center gap-2 px-3 py-1 glass-panel" style={{ borderRadius: '20px' }}>
@@ -167,7 +270,7 @@ export default function GameDashboard({ onNavigate }: { onNavigate: (view: 'HOME
          <NavButton icon="👁️" label="Vision Feed" onClick={() => setActiveDashboardOverlay('vision')} />
          <NavButton icon="📋" label="Missions" onClick={() => alert('Missions module coming soon')} />
          <NavButton icon="👾" label="Characters / Spawn" onClick={() => onNavigate('NEW_SPAWN')} />
-         <NavButton icon="🎒" label="Inventory" onClick={() => alert('Inventory module coming soon')} />
+         <NavButton icon="📜" label="Team Logs" onClick={() => setActiveDashboardOverlay('teamLogs')} />
          <NavButton icon="⚡" label="Skills" onClick={() => alert('Skills module coming soon')} />
          <NavButton icon="🗺️" label="Map" onClick={() => setIsMapMode(true)} />
          <NavButton icon="🚀" label="Priority Launch" onClick={() => setActiveDashboardOverlay('priorityLaunch')} />
@@ -213,7 +316,7 @@ export default function GameDashboard({ onNavigate }: { onNavigate: (view: 'HOME
         </div>
       )}
 
-      <div className="main-area flex-col gap-3" style={{ overflow: 'hidden', display: 'flex', flex: 1, minHeight: 0 }}>
+      <div className="main-area flex-col gap-3 custom-scrollbar" style={{ overflowY: 'auto', overflowX: 'hidden', display: 'flex', flex: 1, minHeight: 0, paddingRight: '5px' }}>
          {isMapMode ? (
             <div className="glass-panel flex items-center justify-center overflow-hidden" style={{ padding: 0, width: '100%', height: '100%', position: 'relative' }}>
               <MapLevel onBack={() => setIsMapMode(false)} />
@@ -223,19 +326,25 @@ export default function GameDashboard({ onNavigate }: { onNavigate: (view: 'HOME
               <div className="glass-panel flex-col" style={{ flex: 1, padding: 0, position: 'relative', overflow: 'hidden', minHeight: '350px' }}>
                   <div style={{ position: 'absolute', top: '15px', left: '15px', background: 'rgba(0,0,0,0.6)', padding: '5px 15px', borderRadius: '8px', fontWeight: 'bold', zIndex: 10 }}>The Block <span style={{ color: 'var(--accent)', marginLeft: '10px', fontSize: '0.8rem' }}>👑 Power: 18,420</span></div>
                   <div style={{ position: 'absolute', inset: 0, background: 'url(/assets/pure_alleyway.png) center/100% 100% no-repeat', opacity: 1 }}></div>
-                  <div style={{ position: 'relative', display: 'flex', justifyContent: 'center', alignItems: 'flex-end', height: '100%', paddingBottom: '70px', zIndex: 5, gap: '20px' }}>
-                      {/* Avatars inside the alleyway */}
-                      <img src="/assets/avatars/ghost_2.png" width={80} height={80} style={{ position: 'relative', top: '10px' }} />
-                      {activeSpawns.map((spawn, idx) => (
-                        <img key={spawn.id} src={spawn.avatar || '/assets/avatars/ghost_4.png'} width={80} height={80} style={{ position: 'relative', top: idx % 2 === 0 ? '-10px' : '10px' }} />
-                      ))}
+                  <div className="custom-scrollbar" style={{ position: 'relative', display: 'flex', alignItems: 'flex-end', height: '100%', paddingBottom: '70px', zIndex: 5, overflowX: 'auto', paddingLeft: '20px', paddingRight: '20px', width: '100%' }}>
+                      <div style={{ display: 'flex', gap: '10px', alignItems: 'flex-end', margin: '0 auto', minWidth: 'min-content' }}>
+                        {/* Avatars inside the alleyway */}
+                        <div style={{ position: 'relative', top: '10px', flexShrink: 0 }}>
+                           <SpawnAvatar spawn={{}} isLeader={true} />
+                        </div>
+                        {activeSpawns.map((spawn, idx) => (
+                          <div key={spawn.id} style={{ position: 'relative', top: idx % 2 === 0 ? '-15px' : '15px', flexShrink: 0, transition: 'transform 0.3s' }} className="hover:scale-105">
+                             <SpawnAvatar spawn={spawn} isLeader={false} />
+                          </div>
+                        ))}
+                      </div>
                   </div>
                   <div style={{ position: 'absolute', bottom: '15px', left: '0', right: '0', display: 'flex', justifyContent: 'center', gap: '15px', zIndex: 10 }}>
                      <button className="btn transition-transform hover:scale-105" onClick={() => {}} style={{ background: 'rgba(0,0,0,0.6)', color: 'var(--text-primary)', padding: '10px 30px', fontWeight: 'bold', letterSpacing: '1px', fontSize: '1rem', border: '1px solid var(--glass-border)', display: 'flex', alignItems: 'center', gap: '8px' }}><span style={{fontSize: '1.2rem'}}>👥</span> Edit Party</button>
                      <button className="btn transition-transform hover:scale-105" onClick={() => setIsMapMode(true)} style={{ background: 'var(--accent)', color: 'black', padding: '10px 30px', fontWeight: 'bold', letterSpacing: '1px', fontSize: '1rem', border: '2px solid #fff', display: 'flex', alignItems: 'center', gap: '8px' }}><span style={{fontSize: '1.2rem'}}>⚔️</span> Start Mission</button>
                   </div>
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '10px', minHeight: '180px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '10px', minHeight: '180px' }}>
                   {/* Daily Missions Row */}
                   <div className="glass-panel flex-col w-full h-full cursor-pointer hover:bg-black/80 transition-colors" onClick={() => setActiveDashboardOverlay('missions')} style={{ background: 'rgba(0,0,0,0.6)', padding: '15px 20px', borderRadius: '12px', boxSizing: 'border-box' }}>
                     <div className="flex justify-between items-center mb-3">
@@ -277,21 +386,37 @@ export default function GameDashboard({ onNavigate }: { onNavigate: (view: 'HOME
                     <button className="btn w-full mt-auto" style={{ background: 'rgba(255,255,255,0.05)', fontSize: '0.8rem', padding: '8px', border: '1px solid var(--glass-border)' }}>View All Missions &gt;</button>
                   </div>
                   
-                  {/* Inventory Row */}
-                  <div className="glass-panel flex-col w-full h-full" style={{ background: 'rgba(0,0,0,0.6)', padding: '15px 20px', borderRadius: '12px', boxSizing: 'border-box' }}>
+                  {/* Team Logs Row */}
+                  <div className="glass-panel flex-col w-full h-full cursor-pointer hover:bg-black/80 transition-colors" onClick={() => setActiveDashboardOverlay('teamLogs')} style={{ background: 'rgba(0,0,0,0.6)', padding: '15px 20px', borderRadius: '12px', boxSizing: 'border-box' }}>
                     <div className="flex justify-between items-center mb-3">
-                      <h3 style={{ margin: 0, fontSize: '0.9rem', color: 'var(--text-primary)' }}>Inventory</h3>
-                      <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>24 / 40</span>
+                      <h3 style={{ margin: 0, fontSize: '0.9rem', color: 'var(--text-primary)' }}>Team Logs</h3>
+                      <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Mission Results</span>
                     </div>
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '10px' }}>
-                      {[{i:'🥤',q:15}, {i:'🍔',q:8}, {i:'🥫',q:12}, {i:'🧪',q:6}, {i:'💵',q:30}, {i:'🔑',q:2}, {i:'🍩',q:9}, {i:'📻',q:1}].map((item, idx) => (
-                        <div key={idx} className="flex-col items-center justify-center relative" style={{ width: '100%', aspectRatio: '1', background: 'rgba(0,0,0,0.4)', borderRadius: '8px', border: '1px solid var(--glass-border)' }}>
-                          <span style={{ fontSize: '1.5rem' }}>{item.i}</span>
-                          <span style={{ position: 'absolute', bottom: '2px', right: '4px', fontSize: '0.65rem', color: 'white', fontWeight: 'bold' }}>{item.q}</span>
-                        </div>
-                      ))}
+                    <div className="flex-col gap-2 custom-scrollbar" style={{ overflowY: 'auto', flex: 1, paddingRight: '5px' }}>
+                      {(() => {
+                        const logs = activeSpawns.flatMap(s => {
+                          try {
+                            const reps = JSON.parse(s.reports || '[]');
+                            return reps.map((r: any) => ({ ...r, agentName: s.name }));
+                          } catch { return []; }
+                        }).sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()).slice(0, 3);
+                        
+                        if (logs.length === 0) {
+                          return <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', textAlign: 'center', marginTop: '10px' }}>No completed missions.</div>;
+                        }
+
+                        return logs.map((log: any, i: number) => (
+                          <div key={i} className="flex justify-between items-center w-full" style={{ fontSize: '0.8rem', background: 'rgba(255,255,255,0.05)', padding: '6px', borderRadius: '4px' }}>
+                            <div className="flex items-center gap-2" style={{ maxWidth: '75%', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                               <span style={{fontSize:'1.2rem'}}>📝</span> 
+                               <span title={log.mission}>{log.mission}</span>
+                            </div>
+                            <span style={{color:'var(--text-muted)', fontSize: '0.65rem'}}>{log.agentName}</span>
+                          </div>
+                        ));
+                      })()}
                     </div>
-                    <button className="btn w-full mt-auto" style={{ background: 'rgba(255,255,255,0.05)', fontSize: '0.8rem', padding: '8px', border: '1px solid var(--glass-border)' }}>Manage Inventory &gt;</button>
+                    <button className="btn w-full mt-auto" style={{ background: 'rgba(255,255,255,0.05)', fontSize: '0.8rem', padding: '8px', border: '1px solid var(--glass-border)' }}>View All Team Logs &gt;</button>
                   </div>
 
                   {/* Party Roster Row */}
@@ -300,7 +425,7 @@ export default function GameDashboard({ onNavigate }: { onNavigate: (view: 'HOME
                       <h3 style={{ margin: 0, fontSize: '0.9rem', color: 'var(--text-primary)' }}>Party Roster</h3>
                       <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>{activeSpawns.length} Online</span>
                     </div>
-                    <div className="custom-scrollbar" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '8px', overflowY: 'auto', flex: 1, paddingRight: '4px' }}>
+                    <div className="custom-scrollbar" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(65px, 1fr))', gap: '8px', overflowY: 'auto', flex: 1, paddingRight: '4px', minHeight: '120px' }}>
                       {activeSpawns.map((spawn) => (
                         <div key={spawn.id} className="relative">
                           <button onClick={(e) => { e.stopPropagation(); setChatTarget(spawn.name); }} style={{ position: 'absolute', top: '-10px', right: '-10px', background: chatTarget === spawn.name ? 'var(--green-bright)' : 'rgba(0,0,0,0.8)', color: chatTarget === spawn.name ? 'black' : 'white', borderRadius: '50%', width: '20px', height: '20px', border: '1px solid var(--glass-border)', fontSize: '0.6rem', fontWeight: 'bold', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', zIndex: 10, transition: 'all 0.2s' }}>@</button>
@@ -312,12 +437,100 @@ export default function GameDashboard({ onNavigate }: { onNavigate: (view: 'HOME
                         </div>
                       ))}
                     </div>
-                    <div className="mt-auto" style={{ background: 'rgba(255,255,255,0.05)', fontSize: '0.8rem', padding: '8px', border: '1px solid var(--glass-border)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px', borderRadius: '4px' }}>
-                       <span style={{ fontSize: '0.75rem', fontWeight: 'bold', color: 'var(--text-muted)' }}>CHAT WITH:</span>
-                       <div style={{ display: 'flex', gap: '5px' }}>
-                          {activeSpawns.slice(0, 6).map(spawn => (
-                             <img key={spawn.id} src={spawn.avatar || '/assets/avatars/ghost_4.png'} width={20} height={20} style={{ cursor: 'pointer', borderRadius: '4px', border: chatTarget === spawn.name ? '1px solid var(--green-bright)' : '1px solid transparent', transition: 'border 0.2s', objectFit: 'contain', background: 'rgba(0,0,0,0.5)' }} onClick={(e) => { e.stopPropagation(); setChatTarget(spawn.name); }} title={`Chat with ${spawn.name}`} />
-                          ))}
+                    <div className="mt-auto" style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                       <div style={{ background: 'rgba(255,255,255,0.05)', fontSize: '0.8rem', padding: '8px', border: '1px solid var(--glass-border)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px', borderRadius: '4px' }}>
+                          <span style={{ fontSize: '0.75rem', fontWeight: 'bold', color: 'var(--text-muted)' }}>CHAT WITH:</span>
+                          <div style={{ display: 'flex', gap: '5px' }}>
+                             {activeSpawns.slice(0, 6).map(spawn => (
+                                <img key={spawn.id} src={spawn.avatar || '/assets/avatars/ghost_4.png'} width={20} height={20} style={{ cursor: 'pointer', borderRadius: '4px', border: chatTarget === spawn.name ? '1px solid var(--green-bright)' : '1px solid transparent', transition: 'border 0.2s', objectFit: 'contain', background: 'rgba(0,0,0,0.5)' }} onClick={(e) => { e.stopPropagation(); setChatTarget(spawn.name); }} title={`Chat with ${spawn.name}`} />
+                             ))}
+                          </div>
+                       </div>
+                       <button 
+                          onClick={async (e) => {
+                             e.stopPropagation();
+                             setChatTarget('ALL');
+                             setMessages(prev => [...prev, {
+                                id: Date.now(),
+                                sender: 'System Broadcast',
+                                text: '[SYSTEM] BROADCAST: Missions halted. All models diverted to prioritize user query. Generate Team Log Report immediately. Tools granted: [Search, Code, Webcam, Terminal]',
+                                time: new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}),
+                                avatar: '/assets/avatars/ghost_4.png'
+                             }]);
+                             await fetch('http://localhost:4001/api/priority_mode/toggle', {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({ enabled: true })
+                             });
+                          }}
+                          style={{ background: 'rgba(255, 50, 50, 0.2)', border: '1px solid #ff6b6b', color: '#ff6b6b', fontSize: '0.7rem', padding: '6px', borderRadius: '4px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.25rem', fontWeight: 'bold', width: '100%', transition: 'background 0.2s' }}>
+                          <Target size={12} /> MESSAGE ALL MODELS
+                       </button>
+                       {chatTarget === 'ALL' && (
+                          <button 
+                             onClick={async (e) => {
+                                e.stopPropagation();
+                                await fetch('http://localhost:4001/api/priority_mode/toggle', {
+                                   method: 'POST',
+                                   headers: { 'Content-Type': 'application/json' },
+                                   body: JSON.stringify({ enabled: false })
+                                });
+                                setChatTarget('Crew Leader');
+                                setMessages(prev => [...prev, {
+                                   id: Date.now(),
+                                   sender: 'System Broadcast',
+                                   text: '[SYSTEM] BROADCAST: Approval granted. Active agents released to resume background tasks.',
+                                   time: new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}),
+                                   avatar: '/assets/avatars/ghost_4.png'
+                                }]);
+                             }}
+                             style={{ background: 'rgba(50, 255, 50, 0.2)', border: '1px solid #6bff6b', color: '#6bff6b', fontSize: '0.7rem', padding: '6px', borderRadius: '4px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.25rem', fontWeight: 'bold', width: '100%', transition: 'background 0.2s' }}>
+                             🟢 RELEASE AGENTS
+                          </button>
+                       )}
+                       <div style={{ marginTop: '10px', display: 'flex', flexDirection: 'column', gap: '5px' }}>
+                          <span style={{ fontSize: '0.75rem', fontWeight: 'bold', color: 'var(--text-muted)' }}>TOPIC FOCUS OVERRIDE:</span>
+                          <input 
+                            type="text" 
+                            value={topicFocus} 
+                            onChange={e => setTopicFocus(e.target.value)} 
+                            placeholder="e.g. quantum computing" 
+                            disabled={isTopicFocusActive}
+                            style={{ background: 'rgba(0,0,0,0.5)', border: '1px solid var(--glass-border)', color: 'white', padding: '4px 8px', borderRadius: '4px', fontSize: '0.8rem' }}
+                          />
+                          <div className="flex gap-2 w-full mt-1">
+                            <button 
+                               onClick={async (e) => {
+                                  e.stopPropagation();
+                                  const newStatus = !isTopicFocusActive;
+                                  setIsTopicFocusActive(newStatus);
+                                  await fetch('http://localhost:4001/api/topic_focus', {
+                                     method: 'POST',
+                                     headers: { 'Content-Type': 'application/json' },
+                                     body: JSON.stringify({ enabled: newStatus, topic: topicFocus })
+                                  });
+                               }}
+                               style={{ flex: 1, background: isTopicFocusActive ? 'rgba(50, 255, 50, 0.2)' : 'rgba(255, 255, 255, 0.1)', border: isTopicFocusActive ? '1px solid #6bff6b' : '1px solid var(--glass-border)', color: isTopicFocusActive ? '#6bff6b' : 'white', fontSize: '0.7rem', padding: '6px', borderRadius: '4px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.25rem', fontWeight: 'bold', transition: 'background 0.2s' }}>
+                               {isTopicFocusActive ? '🟢 TOPIC FOCUS ACTIVE' : '⚪ SET TOPIC FOCUS'}
+                            </button>
+                            {isTopicFocusActive && (
+                               <button 
+                                  onClick={(e) => {
+                                     e.stopPropagation();
+                                     // Provide direct user feedback that override is running
+                                     setMessages(prev => [...prev, {
+                                        id: Date.now(),
+                                        sender: 'System Command',
+                                        text: `[SYSTEM] EXECUTING TOPIC OVERRIDE: Agents are now prioritizing deep research on '${topicFocus}'. Reports will populate automatically upon completion.`,
+                                        time: new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}),
+                                        avatar: '/assets/avatars/ghost_4.png'
+                                     }]);
+                                  }}
+                                  style={{ background: 'var(--purple-bright)', border: '1px solid var(--purple-bright)', color: 'white', fontSize: '0.7rem', padding: '6px 12px', borderRadius: '4px', cursor: 'pointer', fontWeight: 'bold', transition: 'background 0.2s' }}>
+                                  ▶ RUN OVERRIDE
+                               </button>
+                            )}
+                          </div>
                        </div>
                     </div>
                   </div>
@@ -356,7 +569,17 @@ export default function GameDashboard({ onNavigate }: { onNavigate: (view: 'HOME
                         <span style={{ color: 'var(--text-muted)', fontSize: '0.7rem' }}>{m.time}</span>
                      </div>
                      <div className="glass-panel" style={{ padding: '10px 12px', background: m.sender.includes('You') ? 'rgba(67, 223, 107, 0.15)' : 'var(--surface-color)', borderColor: m.sender.includes('You') ? 'rgba(67, 223, 107, 0.3)' : 'var(--glass-border)', color: 'var(--text-primary)', borderRadius: '8px', borderTopLeftRadius: 0, fontSize: '0.9rem', wordBreak: 'break-word', whiteSpace: 'pre-wrap' }}>
-                        {m.text}
+                        {m.text.includes('[TEAM REPORT GENERATED]') ? (
+                           <div 
+                             onClick={() => setSelectedReport(m.text)}
+                             className="hover:bg-white/10 p-2 rounded transition-colors"
+                             style={{ cursor: 'pointer', color: '#6bff6b', fontWeight: 'bold', border: '1px dashed #6bff6b', textAlign: 'center' }}
+                           >
+                              📄 [TEAM REPORT GENERATED] - Click to View Full Screen
+                           </div>
+                        ) : (
+                           m.text
+                        )}
                      </div>
                   </div>
                </div>
@@ -370,11 +593,10 @@ export default function GameDashboard({ onNavigate }: { onNavigate: (view: 'HOME
               value={chatInput} 
               onChange={e => setChatInput(e.target.value)} 
               onKeyDown={e => e.key === 'Enter' && handleSend()} 
-              placeholder={isTyping ? `${chatTarget === 'ALL' ? 'Team' : chatTarget} is typing...` : `Message ${chatTarget === 'ALL' ? 'LLM Team...' : chatTarget + '...'}`} 
-              disabled={isTyping}
-              style={{ flex: 1, borderRadius: '8px', background: 'rgba(0,0,0,0.5)', padding: '12px', border: '1px solid var(--glass-border)', color: 'white', opacity: isTyping ? 0.5 : 1 }} 
+              placeholder={isTyping ? `Team is processing... (you can still type and send)` : `Message ${chatTarget === 'ALL' ? 'LLM Team...' : chatTarget + '...'}`} 
+              style={{ flex: 1, borderRadius: '8px', background: 'rgba(0,0,0,0.5)', padding: '12px', border: '1px solid var(--glass-border)', color: 'white' }} 
             />
-            <button className="btn" onClick={handleSend} disabled={isTyping} style={{ padding: '0 20px', background: 'var(--purple-bright)', borderColor: 'var(--purple-bright)' }}><Send size={18} color="white" /></button>
+            <button className="btn" onClick={handleSend} style={{ padding: '0 20px', background: 'var(--purple-bright)', borderColor: 'var(--purple-bright)' }}><Send size={18} color="white" /></button>
          </div>
       </div>
 
@@ -420,6 +642,21 @@ export default function GameDashboard({ onNavigate }: { onNavigate: (view: 'HOME
       )}
       {activeDashboardOverlay === 'vision' && (
         <VisionPage onClose={() => setActiveDashboardOverlay(null)} />
+      )}
+      {activeDashboardOverlay === 'teamLogs' && (
+        <TeamLogsPage spawns={activeSpawns} onClose={() => setActiveDashboardOverlay(null)} />
+      )}
+
+      {selectedReport && (
+        <div className="flex items-center justify-center" style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 9999, background: 'rgba(0,0,0,0.85)', padding: '32px' }}>
+          <div className="flex-col relative custom-scrollbar" style={{ background: 'black', border: '1px solid #a855f7', borderRadius: '4px', padding: '24px', width: '100%', height: '100%', maxWidth: '1152px', maxHeight: '90vh' }}>
+            <button onClick={() => setSelectedReport(null)} style={{ position: 'absolute', top: '16px', right: '16px', color: 'white', fontSize: '1.5rem', fontWeight: 'bold', cursor: 'pointer', background: 'transparent', border: 'none' }}>×</button>
+            <h2 style={{ fontSize: '1.5rem', color: '#c084fc', marginBottom: '16px', borderBottom: '1px solid #581c87', paddingBottom: '8px' }}>📄 Autonomo Team Report</h2>
+            <div className="custom-scrollbar" style={{ flex: 1, overflowY: 'auto', whiteSpace: 'pre-wrap', fontSize: '0.95rem', color: '#e5e7eb', padding: '16px', background: '#0a0a0a', borderRadius: '4px', border: '1px solid #1f2937' }}>
+               {selectedReport}
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

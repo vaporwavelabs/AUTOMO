@@ -8,5 +8,5 @@ if (!(Test-Path $backupDir)) {
 }
 
 Write-Host "Creating backup..."
-Compress-Archive -Path "$source\ui\src", "$source\ui\public", "$source\ui\index.html", "$source\ui\package.json", "$source\ui\vite.config.ts" -DestinationPath $backupFile -Force
+Compress-Archive -Path "$source\ui\src", "$source\ui\public", "$source\ui\index.html", "$source\ui\package.json", "$source\ui\vite.config.ts", "$source\backend\main.py", "$source\backend\core" -DestinationPath $backupFile -Force
 Write-Host "Backup successfully created at $backupFile"

@@ -14,3 +14,12 @@ venv/
 **/node_modules/
 **/.venv/
 **/__pycache__/
+autonomo_backup/
+backups/
+autonomo/vault/thought_logs/
+autonomo/vault/a2a_logs/
+autonomo/vault/telemetry.db
+autonomo/vault/telemetry.db-wal
+autonomo/vault/telemetry.db-shm
+temp_prototype.py
+temp_mcp_exec.py

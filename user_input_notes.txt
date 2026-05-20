@@ -1,0 +1,17 @@
+[2026-05-15 20:39:41] The research task was initiated with the query: 'site:acm.org/digital-library q=Cross-domain agent benchmarking standards for performance reliability in distributed systems 2026'. No data was retrieved from the specified source. The task failed to yield any results, as explicitly confirmed by the search parameters. What worked was the execution of the search command, but it did not retrieve any relevant data, indicating a complete lack of matching entries in the ACM Digital Library for the given query in 2026. Task Failed. ensure they can search web use browsers and able to retrive info.
+[2026-05-15 23:04:18] when I message all models ensure they generate team report, to populate the team report;   one agent will search the internet three via tor browser total of four, 2 will assist in data results, one will verify information gathered. all will review entire report and each will provide their insights.
+[2026-05-15 23:09:04] resart app ,  then Test this by updating the actives model llm to a different local aGENT one not already used by other spawns,   take your time minitor process , logs and debug as needed.
+[2026-05-16 00:06:14] all active  agents must stop current task inclusding posting on logs when user presses the message all models button. they will resume once user approves.  models will refrain from redundancy regaring role play and fabrication, they will instead wait until realsed.
+2026-05-16 00:16:21 : restart the app and investigate, end t end
+2026-05-16 08:32:55 : The inability to retrieve the requested publication highlights the limitations... fix this, they need retrieve information that has source or is cited to avoid false information
+2026-05-16 08:39:48 : add scroll down to spawn page. ensure all local llm including incensored models can be selected provide a diectory . ensure dataverse is connected on app launch and being used by llm , restart and monitor end to end , bebug as needed.
+
+[2026-05-16T08:45:59.551086] USER REQUEST: add scroll down to spawn page. ensure all local llm including incensored models can be selected provide a diectory  . ensure dataverse is connected on app launch and being used by llm  , restart and monitor end to end , bebug as needed.
+
+[2026-05-16T10:11:32.448959] USER REQUEST: the models are allowed to roleplay their persona but must provide factual information. spawn  leader ensures it provides factual information ,orchestrates to deploy other agents , provide agent to agent code to use, provide code to check if sub agent completed tasks loop. ability to monitor task progress until task accomplised
+
+[2026-05-16T10:17:31.724005] USER REQUEST: I DONT SEE PRIMUS THE LATEST SPAWN I CREATED ENSURE , CREATED SPAWN PPULATES ROSTER IN ORDER THEY WERE SPAWNED IN
+
+[2026-05-16T10:50:24.232680] USER REQUEST: RESTART APP AND TEST NEW UPDATES ENSURE THEY ARE ABLE TO RETRIVE DATA WITH NO ISSUES DUE TO FACTS, TEST IF THEY CAN USE TOR, TEST TASK LOOPS , AND ENSURE TEAM REPORT IS GENERATED WITH USEFUL FACTS NOT INABILITY TO AQUIRE INFORMATION , SET MISSION TO " 10 TOOLS LLM NEEDS TO IMPROVE AND LATEST LLM TOOLS \n
+[2026-05-16T11:57:35.666005] USER REQUEST: YES
+[2026-05-19T21:50:04.000000] USER REQUEST: fix and push all to github repo, do a section at time to avoid time outs

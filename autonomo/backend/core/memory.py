@@ -105,7 +105,7 @@ class VaultManager:
             with sqlite3.connect(self.db_path, timeout=15.0) as conn:
                 conn.row_factory = sqlite3.Row
                 cursor = conn.cursor()
-                cursor.execute('SELECT * FROM agents')
+                cursor.execute('SELECT * FROM agents ORDER BY created_at ASC')
                 rows = cursor.fetchall()
                 return [dict(row) for row in rows]
         except Exception as e:

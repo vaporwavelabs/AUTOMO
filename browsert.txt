@@ -1,0 +1,241 @@
+To enable Large Language Models (LLMs) to browse the live internet, verify facts, and cite sources, developers rely on an ecosystem of open-source metasearch engines, headless browsers, and specialized web crawlers.
+
+Based on current GitHub trends and adoption by frameworks like LangChain and LlamaIndex, here are the **top 10 open-source search engines and web browsers** used to give LLMs internet access.
+
+### Top 10 Open-Source Search Engines & Browsers for LLMs
+
+#### 🔍 Search Engines & Metasearch Tools
+
+1. **[SearXNG](https://github.com/searxng/searxng)**
+* **What it is:** A privacy-respecting metasearch engine.
+* **How LLMs use it:** It aggregates results from over 70 search engines (Google, Bing, DuckDuckGo) without API limits. It is the gold-standard self-hosted search backend for local AI agents (like OpenWebUI) to search the web without paying for commercial API keys.
+
+
+2. **[DuckDuckGo-Search (`duckduckgo-search`)](https://www.google.com/search?q=%5Bhttps://github.com/deedy5/duckduckgo-search%5D(https://github.com/deedy5/duckduckgo-search))**
+* **What it is:** A lightweight Python library that scrapes DuckDuckGo.
+* **How LLMs use it:** It requires zero setup and no API keys, making it the most popular default search tool in autonomous AI scripts to fetch instant real-time data.
+
+
+3. **[Perplexica](https://github.com/ItzCrazyKns/Perplexica)**
+* **What it is:** An open-source, self-hosted alternative to Perplexity AI.
+* **How LLMs use it:** It provides a full architecture combining SearXNG and local LLMs to search the web, scrape pages, and generate conversational answers backed strictly by cited sources.
+
+
+4. **[Morphic](https://github.com/miurla/morphic)**
+* **What it is:** An open-source AI-powered search engine built with the Vercel AI SDK.
+* **How LLMs use it:** Developers fork this repository to build automated web-searching agents with a beautiful, generative UI and robust search-tooling integration.
+
+
+
+#### 🌐 Web Browsers & LLM Crawlers
+
+5. **[Browser Use](https://github.com/browser-use/browser-use)**
+* **What it is:** A wildly popular open-source library that allows LLMs to interactively "see" and navigate web browsers.
+* **How LLMs use it:** Instead of just scraping text, it visually maps out the Document Object Model (DOM) so the LLM can click buttons, type text, and autonomously navigate complex UIs natively.
+
+
+6. **[Crawl4AI](https://github.com/unclecode/crawl4ai)**
+* **What it is:** An open-source web crawler designed specifically for LLMs.
+* **How LLMs use it:** It bypasses anti-bot protections, executes JavaScript, and automatically converts bloated HTML pages into clean, token-efficient Markdown for the LLM's context window.
+
+
+7. **[Playwright](https://github.com/microsoft/playwright)**
+* **What it is:** Microsoft's foundational open-source headless browser framework.
+* **How LLMs use it:** The undisputed backbone of LLM web-browsing. AI frameworks use Playwright to spin up invisible Chrome instances so the LLM can render and read dynamic, JavaScript-heavy sites.
+
+
+8. **[Firecrawl](https://github.com/mendableai/firecrawl)**
+* **What it is:** An open-source crawler built to turn entire websites into clean Markdown.
+* **How LLMs use it:** Excellent for deep-diving into documentation or scraping multi-page sites to feed directly into an LLM or Vector Database (RAG).
+
+
+9. **[ScrapeGraphAI](https://github.com/VinciGit00/ScrapeGraphAI)**
+* **What it is:** A web scraping Python library that uses LLMs and graph logic.
+* **How LLMs use it:** Instead of human developers writing custom CSS selectors, you prompt it with what data you want, and the LLM autonomously figures out how to read the website's structure to extract it.
+
+
+
+#### 🧠 Autonomous Research Frameworks
+
+10. **[GPT Researcher](https://github.com/assafelovic/gpt-researcher)**
+* **What it is:** An open-source autonomous research agent.
+* **How LLMs use it:** It orchestrates the search tools and scrapers above to conduct multiple parallel web searches, filter out noise, and write highly detailed, heavily cited academic reports.
+
+
+
+---
+
+### Python Code: Giving an LLM the "Option" to Search & Cite
+
+To give an LLM the **option** to use these tools autonomously, we use a paradigm called **Tool Calling (or Function Calling)**. You provide the LLM with a description of your Python functions. The LLM decides *when* to search, *what* to read, and *when* it has enough data to write the report.
+
+The standalone script below uses **`duckduckgo-search`** to find URLs, **`BeautifulSoup`** as a lightweight browser to read the text, and **OpenAI's Function Calling** to synthesize a comprehensive report with accurate inline citations.
+
+#### 1. Install Prerequisites
+
+```bash
+pip install openai duckduckgo-search beautifulsoup4 requests
+
+```
+
+#### 2. The Implementation Code
+
+```python
+import json
+import requests
+from bs4 import BeautifulSoup
+from duckduckgo_search import DDGS
+from openai import OpenAI
+
+# Initialize the OpenAI Client
+# Note: You can easily swap this out to use local open-source models via Ollama.
+client = OpenAI(api_key="sk-YOUR_OPENAI_API_KEY") 
+
+# ==========================================
+# 1. Define the Open-Source Tools (Functions)
+# ==========================================
+
+def search_internet(query: str, max_results: int = 5) -> str:
+    """Tool 1: Searches the web using open-source DuckDuckGo wrapper."""
+    print(f"\n🔍 [Agent is searching for]: '{query}'")
+    try:
+        results = []
+        with DDGS() as ddgs:
+            for r in ddgs.text(query, max_results=max_results):
+                results.append({"title": r.get("title"), "url": r.get("href"), "snippet": r.get("body")})
+        return json.dumps(results)
+    except Exception as e:
+        return json.dumps({"error": str(e)})
+
+def read_webpage(url: str) -> str:
+    """Tool 2: Simulates a browser to scrape and extract clean text from a URL."""
+    print(f"🌐 [Agent is reading webpage]: {url}")
+    try:
+        headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"}
+        response = requests.get(url, headers=headers, timeout=10)
+        soup = BeautifulSoup(response.text, "html.parser")
+        
+        # Strip out noisy HTML elements like scripts, styles, and footers
+        for element in soup(["script", "style", "nav", "footer", "header"]):
+            element.extract()
+            
+        text = soup.get_text(separator=' ', strip=True)
+        return text[:6000] # Truncate to 6k characters to avoid overflowing the LLM context window
+    except Exception as e:
+        return json.dumps({"error": f"Failed to read {url}: {str(e)}"})
+
+# ==========================================
+# 2. Define the LLM Tool Schema
+# ==========================================
+# This tells the LLM what tools it has as "options" to use.
+
+tools_schema = [
+    {
+        "type": "function",
+        "function": {
+            "name": "search_internet",
+            "description": "Search the internet for current events, facts, or data. Returns titles, URLs, and snippets.",
+            "parameters": {
+                "type": "object",
+                "properties": {"query": {"type": "string", "description": "The search query"}},
+                "required": ["query"]
+            }
+        }
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "read_webpage",
+            "description": "Read the full text content of a specific webpage URL to gain deep context.",
+            "parameters": {
+                "type": "object",
+                "properties": {"url": {"type": "string", "description": "The URL to read"}},
+                "required": ["url"]
+            }
+        }
+    }
+]
+
+# Map strings to the actual Python functions
+available_functions = {
+    "search_internet": search_internet,
+    "read_webpage": read_webpage,
+}
+
+# ==========================================
+# 3. The Autonomous Agent Loop
+# ==========================================
+
+def generate_researched_report(topic: str):
+    messages = [
+        {"role": "system", "content": (
+            "You are an autonomous research agent. You have the option to use tools to search the web and read specific URLs.\n"
+            "1. Search for information on the user's topic.\n"
+            "2. Read the specific URLs from your search results to gather detailed facts.\n"
+            "3. Once you have enough factual data, write a highly comprehensive report based ONLY on what you scraped.\n\n"
+            "CRITICAL CITATION RULES:\n"
+            "- You MUST cite your sources using inline brackets mapped to the URLs you read (e.g., 'Fact [1]').\n"
+            "- You MUST provide a 'References' section at the end mapping those citations to the exact Titles and URLs."
+        )},
+        {"role": "user", "content": f"Research and write a comprehensive cited report on: {topic}"}
+    ]
+
+    print("🤖 Agent initialized...")
+
+    # The loop allows the agent to take multiple actions (e.g., Search -> Read -> Read -> Write)
+    for step in range(8): 
+        response = client.chat.completions.create(
+            model="gpt-4o", # Model capable of Tool Calling
+            messages=messages,
+            tools=tools_schema,
+            tool_choice="auto" # The LLM chooses whether to use a tool or output the final text
+        )
+        
+        response_message = response.choices[0].message
+        
+        # If the LLM doesn't request a tool, it has decided it has enough data to write the report!
+        if not response_message.tool_calls:
+            print("\n✍️ Agent has gathered enough data. Generating final cited report...\n")
+            return response_message.content
+
+        messages.append(response_message) # Save the LLM's tool request to history
+
+        # Execute the tools the LLM asked to run
+        for tool_call in response_message.tool_calls:
+            function_name = tool_call.function.name
+            function_to_call = available_functions[function_name]
+            function_args = json.loads(tool_call.function.arguments)
+            
+            # Run the Python function
+            function_response = function_to_call(**function_args)
+            
+            # Feed the gathered web data back to the LLM
+            messages.append({
+                "tool_call_id": tool_call.id,
+                "role": "tool",
+                "name": function_name,
+                "content": str(function_response)
+            })
+
+    return "Error: Agent reached maximum iterations without finishing the report."
+
+# ==========================================
+# 4. Execution Entry Point
+# ==========================================
+if __name__ == "__main__":
+    topic_to_research = "Recent breakthroughs in solid-state battery technology for EVs in 2024"
+    
+    report = generate_researched_report(topic_to_research)
+    
+    print("="*70)
+    print("                      FINAL RESEARCH REPORT")
+    print("="*70)
+    print(report)
+
+```
+
+### How this Code Guarantees Accurate Citations
+
+1. **The LLM takes Agency:** Because we provide `tools_schema`, the LLM sees `search_internet` and `read_webpage` as options. If it doesn't know the answer, it returns a JSON response asking your script to run the search function on its behalf.
+2. **Deep Diving:** Search snippets alone are too brief for comprehensive reports. The loop allows the LLM to inspect the search results, select the best URLs, and autonomously trigger `read_webpage` to parse the full article.
+3. **Zero Hallucination:** Normal LLMs "guess" URLs because they hallucinate from training data. By forcing the LLM to use real search functions *first*, it injects real-time URLs directly into its prompt context, allowing it to natively anchor its generative text with strict inline citations (e.g. `[1]`, `[2]`).

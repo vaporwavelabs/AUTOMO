@@ -1,4 +1,4 @@
-Core idea
+Core idea: tHIS WILL DISPLAY THE PIXEL HOUSE MAP. USE 
 
 Each agent has:
 
@@ -262,7 +262,3 @@ The clearest product-style name is probably:
 SPAWNR Habitat
 
 Because the agents are not just icons. They “live” in the interface and move based on what they are doing.
-
-
-
-

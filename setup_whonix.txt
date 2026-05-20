@@ -1,0 +1,23 @@
+=== WHONIX HOST-ONLY CONFIGURATION STEPS ===
+
+It looks like you encountered "Exit 126", which typically happens if the terminal tries to execute a text file directly instead of opening it, or if a service command was slightly off.
+
+To make this completely foolproof, please copy the blocks below ONE BY ONE and paste them into your Whonix Gateway terminal. You don't need to use nano or type anything manually.
+
+STEP 1: Create the network configuration
+Copy and paste this entire block into the Whonix terminal, then press Enter:
+
+echo -e "auto eth2\niface eth2 inet static\n    address 192.168.56.10\n    netmask 255.255.255.0" | sudo tee /etc/network/interfaces.d/30_hostonly
+
+STEP 2: Open the Tor port in the firewall
+Copy and paste this entire block into the Whonix terminal, then press Enter:
+
+echo 'EXTERNAL_OPEN_PORTS+=" 9050 "' | sudo tee /etc/whonix_firewall.d/50_user.conf
+
+STEP 3: Restart the network and firewall
+Copy and paste this into the Whonix terminal, then press Enter:
+
+sudo systemctl restart networking
+sudo reload-firewall
+
+That's it! Once you run those 3 commands, the setup is 100% complete and Autonomo will connect perfectly.

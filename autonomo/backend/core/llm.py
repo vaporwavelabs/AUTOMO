@@ -31,7 +31,7 @@ class OllamaConnector:
         except Exception as e:
             logger.error(f"Failed to unload {model_name}: {e}")
 
-    async def generate_response(self, model: str, prompt: str, system: str = "", temperature: float = 0.7, context_length: int = 8192) -> str:
+    async def generate_response(self, model: str, prompt: str, system: str = "", temperature: float = 0.7, context_length: int = 2048) -> str:
         """Generates a text response from the local LLM."""
         url = f"{self.base_url}/api/generate"
         payload = {

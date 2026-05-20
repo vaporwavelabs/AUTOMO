@@ -1,0 +1,1 @@
+provide llms to control app including using web cam , intializing app refinement, able to prototype and run actual codes , give access to mcp servers with admin privilages

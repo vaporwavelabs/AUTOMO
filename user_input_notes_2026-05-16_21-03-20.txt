@@ -1,0 +1,1 @@
+add tracking square in datafeed when tracking hud button is clicked, this will track face and provide percentage of accuracy. facial traits will train app to recognize identity usinf facial recognition. data feed should scroll, keep window feed constant.  with full screen option. add green negative filter

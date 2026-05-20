@@ -1,0 +1,1 @@
+resatart app and test update take screen shot and compare to media , ensure size and progress display is accurate and reflects actual task , mission,

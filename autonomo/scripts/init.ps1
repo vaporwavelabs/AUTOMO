@@ -19,27 +19,23 @@ Write-Log "Initializing Autonomo Pre-Flight Checks..." "INFO"
 
 # 1. Check if Ollama is running
 try {
-    Write-Log "Checking local Ollama Server (localhost:11434)..." "INFO"
-    $response = Invoke-WebRequest -Uri "http://localhost:11434" -UseBasicParsing -TimeoutSec 3 -ErrorAction Stop
-    if ($response.StatusCode -eq 200) {
-        Write-Log "Ollama server is active." "INFO"
+    Write-Log "Checking local Ollama Server process..." "INFO"
+    $ollamaProcess = Get-Process ollama -ErrorAction SilentlyContinue
+    if ($ollamaProcess) {
+        Write-Log "Ollama server is active (PID: $($ollamaProcess.Id))." "INFO"
     } else {
-        throw "Unexpected status code: $($response.StatusCode)"
-    }
-} catch {
-    Write-Log "Ollama server is not reachable. Attempting to start it..." "INFO"
-    try {
+        Write-Log "Ollama server is not running. Attempting to start it..." "INFO"
         Start-Process -FilePath "ollama" -ArgumentList "serve" -WindowStyle Hidden
         Start-Sleep -Seconds 5
-        $response = Invoke-WebRequest -Uri "http://localhost:11434" -UseBasicParsing -TimeoutSec 3 -ErrorAction Stop
-        if ($response.StatusCode -eq 200) {
+        $ollamaProcess = Get-Process ollama -ErrorAction SilentlyContinue
+        if ($ollamaProcess) {
             Write-Log "Successfully started Ollama server." "INFO"
         } else {
-            throw "Ollama start verification failed."
+            Write-Log "Failed to start Ollama server. Ensure it is installed and try again." "ERROR"
         }
-    } catch {
-        Write-Log "Failed to start Ollama server. Ensure it is installed and try again." "ERROR"
     }
+} catch {
+    Write-Log "Error checking Ollama server: $_" "ERROR"
 }
 
 # 2. Check Vault Directory

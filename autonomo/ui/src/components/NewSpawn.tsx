@@ -64,13 +64,29 @@ export default function NewSpawn({ onBack }: { onBack: () => void }) {
     }
   };
 
-  const handleConfirmCook = () => {
+  const handleConfirmCook = async () => {
     setIsSpawning(true);
     setShowConfirm(false);
-    // Proceed to diagnostic or spawn logic here...
-    setTimeout(() => {
-        onBack(); // temporary action after fake spawning
-    }, 3000);
+    try {
+      const res = await fetch('http://localhost:4001/api/spawn', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          spawn_name: spawnType === 'custom' ? spawnName : '',
+          persona: persona,
+          model: selectedModel
+        })
+      });
+      if (res.ok) {
+        onBack();
+      } else {
+        console.error("Spawn failed");
+        setIsSpawning(false);
+      }
+    } catch (e) {
+      console.error(e);
+      setIsSpawning(false);
+    }
   };
 
   const handleCancelCook = () => {
@@ -81,7 +97,9 @@ export default function NewSpawn({ onBack }: { onBack: () => void }) {
   const containerStyle = {
     backgroundColor: '#0c111d', // Dark navy background matching image
     color: '#fff',
-    minHeight: '100vh',
+    height: '100vh',
+    overflowY: 'auto' as const,
+    boxSizing: 'border-box' as const,
     padding: '40px 20px',
     fontFamily: 'Inter, system-ui, sans-serif'
   };
@@ -279,7 +297,7 @@ export default function NewSpawn({ onBack }: { onBack: () => void }) {
             <div style={labelStyle}>
               Base Model (LLM) <Info size={16} color="#64748b" />
             </div>
-            <div style={{ position: 'relative' }}>
+            <div style={{ position: 'relative', marginBottom: '16px' }}>
               <GhostIcon /> {/* Added for spacing/visual icon in select if wanted, though native select limits icon usage */}
               <select 
                 value={selectedModel}
@@ -293,7 +311,17 @@ export default function NewSpawn({ onBack }: { onBack: () => void }) {
               </select>
               <ChevronDown size={20} color="#64748b" style={{ position: 'absolute', right: '16px', top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' }} />
             </div>
-            <div style={helperTextStyle}>Choose the foundation LLM your model will run on.</div>
+            <div style={helperTextStyle}>Choose the foundation LLM your model will run on. Models from Ollama and LM Studio (port 1234) are auto-detected.</div>
+            
+            <div style={{ marginTop: '16px' }}>
+              <div style={{...labelStyle, fontSize: '14px', marginBottom: '8px'}}>Local Model Directory (optional)</div>
+              <input 
+                  type="text" 
+                  placeholder="e.g. C:\LLM\models or /usr/share/models"
+                  style={inputStyle}
+              />
+              <div style={helperTextStyle}>Provide a path to search for additional raw uncensored GGUF/Safetensor models.</div>
+            </div>
           </div>
 
           {/* Slider To Spawn */}

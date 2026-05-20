@@ -10,8 +10,14 @@ start /min "" cmd /c "cd /d d:\AUTOMO\autonomo\backend && .venv\Scripts\activate
 echo Starting Autonomo Frontend Engine...
 start /min "" cmd /c "cd /d d:\AUTOMO\autonomo\ui && npm run dev"
 
-echo Waiting for systems to initialize...
-timeout /t 6 /nobreak > nul
+echo Waiting for frontend engine to initialize...
+:wait_loop
+powershell -Command "if ((Test-NetConnection -ComputerName localhost -Port 5173 -WarningAction SilentlyContinue).TcpTestSucceeded) { exit 0 } else { exit 1 }"
+if %errorlevel% neq 0 (
+    timeout /t 2 /nobreak > nul
+    goto wait_loop
+)
 
+echo Systems ready. Launching Autonomo Native UI...
 "C:\Program Files\Google\Chrome\Application\chrome.exe" --app=http://localhost:5173 --new-window
 exit
